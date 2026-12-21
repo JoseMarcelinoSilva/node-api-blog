@@ -1,0 +1,63 @@
+import type { Request, Response } from 'express';
+import { toListPostsResponseDto, toPostResponseDto } from '../dtos/posts/post-response.dto.js';
+import { DrizzlePostsRepository } from '../repositories/drizzle-posts.repository.js';
+import {
+  createPostBodySchema,
+  listPostsQuerySchema,
+  postIdParamsSchema,
+  updatePostBodySchema,
+} from '../schemas/posts.schemas.js';
+import { validate } from '../utils/validate.js';
+import { CreatePostUseCase } from '../usre_cases/posts/create-post.js';
+import { DeletePostUseCase } from '../usre_cases/posts/delete-post.js';
+import { GetPostUseCase } from '../usre_cases/posts/get-post.js';
+import { ListPostsUseCase } from '../usre_cases/posts/list-posts.js';
+import { UpdatePostUseCase } from '../usre_cases/posts/update-post.js';
+
+const postsRepository = new DrizzlePostsRepository();
+
+const listPosts = new ListPostsUseCase(postsRepository);
+const getPost = new GetPostUseCase(postsRepository);
+const createPost = new CreatePostUseCase(postsRepository);
+const updatePost = new UpdatePostUseCase(postsRepository);
+const deletePost = new DeletePostUseCase(postsRepository);
+
+export async function listPostsController(req: Request, res: Response): Promise<void> {
+  const query = validate(listPostsQuerySchema, req.query);
+  const { rows, total, page, limit } = await listPosts.execute({ page: query.page });
+
+  res.status(200).json(toListPostsResponseDto(rows, { page, limit, total }));
+}
+
+export async function getPostController(req: Request, res: Response): Promise<void> {
+  const params = validate(postIdParamsSchema, req.params);
+  const post = await getPost.execute({ postId: params.id });
+
+  res.status(200).json(toPostResponseDto(post, { id: post.authorId, name: post.authorName }));
+}
+
+export async function createPostController(req: Request, res: Response): Promise<void> {
+  const body = validate(createPostBodySchema, req.body);
+  const post = await createPost.execute({ author: req.user!, data: body });
+
+  res.status(201).json(toPostResponseDto(post, req.user!));
+}
+
+export async function updatePostController(req: Request, res: Response): Promise<void> {
+  const params = validate(postIdParamsSchema, req.params);
+  const body = validate(updatePostBodySchema, req.body);
+  const post = await updatePost.execute({
+    author: req.user!,
+    postId: params.id,
+    data: body,
+  });
+
+  res.status(200).json(toPostResponseDto(post, req.user!));
+}
+
+export async function deletePostController(req: Request, res: Response): Promise<void> {
+  const params = validate(postIdParamsSchema, req.params);
+  await deletePost.execute({ author: req.user!, postId: params.id });
+
+  res.status(204).send();
+}
