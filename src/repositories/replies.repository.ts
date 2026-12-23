@@ -14,4 +14,6 @@ export type CreateReplyData = {
 
 export interface RepliesRepository {
   create(data: CreateReplyData): Promise<Omit<ReplyRecord, 'authorId' | 'postId'>>;
+  findByIdAndPostId(replyId: number, postId: number): Promise<ReplyRecord | null>;
+  delete(replyId: number): Promise<void>;
 }
