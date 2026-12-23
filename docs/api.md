@@ -595,9 +595,7 @@ Nenhum.
 
 #### Respostas
 
-**201 Created** — like criado agora; corpo vazio
-
-**200 OK** — o usuário já tinha curtido o post; corpo vazio
+**204 No Content** — corpo vazio (like criado agora ou o usuário já tinha curtido)
 
 **400** — `VALIDATION_ERROR` — `id` inválido
 
@@ -793,7 +791,7 @@ Erros **500** (`INTERNAL_ERROR`) podem ocorrer em qualquer endpoint diante de fa
 
 `GET /api/posts/:id` só retorna **401** quando o header `Authorization` é enviado e o token é malformado ou inválido.
 
-Like duplicado **não** é **409**: `POST` repetido devolve **200**. Unlike sem like prévio **não** é **404**: devolve **204**.
+Like duplicado **não** é **409**: `POST` repetido devolve **204**. Unlike sem like prévio **não** é **404**: devolve **204**.
 
 ---
 
