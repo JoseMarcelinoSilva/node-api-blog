@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { likes } from '../db/schema.js';
 import type { CreateLikeData, DeleteLikeData, LikesRepository } from './likes.repository.js';
@@ -18,5 +18,45 @@ export class DrizzleLikesRepository implements LikesRepository {
     await db
       .delete(likes)
       .where(and(eq(likes.userId, data.userId), eq(likes.postId, data.postId)));
+  }
+
+  async countPostsId(postId: number): Promise<number> {
+    const [row] = await db
+      .select({ total: count() })
+      .from(likes)
+      .where(eq(likes.postId, postId));
+
+    return Number(row?.total ?? 0);
+  }
+
+  async countByPostIds(postIds: number[]): Promise<Map<number, number>> {
+    const counts = new Map<number, number>(postIds.map((postId) => [postId, 0]));
+
+    if (postIds.length === 0) {
+      return counts;
+    }
+
+    const rows = await db
+      .select({
+        postId: likes.postId,
+        total: count(),
+      })
+      .from(likes)
+      .where(inArray(likes.postId, postIds))
+      .groupBy(likes.postId);
+
+    for (const row of rows) {
+      counts.set(row.postId, Number(row.total));
+    }
+
+    return counts;
+  }
+
+  async exists(userId: number, postId: number): Promise<boolean> {
+    const like = await db.query.likes.findFirst({
+      where: and(eq(likes.userId, userId), eq(likes.postId, postId)),
+    });
+
+    return like !== undefined;
   }
 }

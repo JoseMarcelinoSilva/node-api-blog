@@ -3,10 +3,9 @@ import type { NextFunction, Request, Response } from 'express';
 import { db } from '../db/index.js';
 import { users } from '../db/schema.js';
 import { AppError } from '../errors/app-error.js';
+import type { AuthUser } from '../types/auth.js';
 
-export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
-  const header = req.headers.authorization;
-
+async function resolveUserFromAuthorizationHeader(header: string | undefined): Promise<AuthUser> {
   if (!header || !header.startsWith('Bearer ')) {
     throw new AppError(401, 'UNAUTHORIZED', 'Unauthorized');
   }
@@ -30,6 +29,22 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     throw new AppError(401, 'UNAUTHORIZED', 'Unauthorized');
   }
 
-  req.user = user;
+  return user;
+}
+
+export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  req.user = await resolveUserFromAuthorizationHeader(req.headers.authorization);
+  next();
+}
+
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  const header = req.headers.authorization;
+
+  if (!header) {
+    next();
+    return;
+  }
+
+  req.user = await resolveUserFromAuthorizationHeader(header);
   next();
 }

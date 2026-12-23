@@ -15,6 +15,10 @@ type PostWithAuthorLike = PostLike & {
   authorName: string;
 };
 
+type PostWithLikesLike = PostWithAuthorLike & {
+  likesCount: number;
+};
+
 export type PostResponseDto = {
   id: number;
   title: string;
@@ -26,8 +30,16 @@ export type PostResponseDto = {
   };
 };
 
+export type PostWithLikesResponseDto = PostResponseDto & {
+  likesCount: number;
+};
+
+export type PostDetailResponseDto = PostWithLikesResponseDto & {
+  likedByMe?: boolean;
+};
+
 export type ListPostsResponseDto = {
-  data: PostResponseDto[];
+  data: PostWithLikesResponseDto[];
   meta: {
     page: number;
     limit: number;
@@ -46,12 +58,40 @@ export function toPostResponseDto(post: PostLike, author: AuthorLike): PostRespo
   };
 }
 
+export function toPostWithLikesResponseDto(
+  post: PostLike & { likesCount: number },
+  author: AuthorLike,
+): PostWithLikesResponseDto {
+  return {
+    ...toPostResponseDto(post, author),
+    likesCount: post.likesCount,
+  };
+}
+
+export function toPostDetailResponseDto(
+  post: PostLike & { likesCount: number; likedByMe?: boolean },
+  author: AuthorLike,
+): PostDetailResponseDto {
+  const dto = toPostWithLikesResponseDto(post, author);
+
+  if (post.likedByMe === undefined) {
+    return dto;
+  }
+
+  return {
+    ...dto,
+    likedByMe: post.likedByMe,
+  };
+}
+
 export function toListPostsResponseDto(
-  rows: PostWithAuthorLike[],
+  rows: PostWithLikesLike[],
   meta: { page: number; limit: number; total: number },
 ): ListPostsResponseDto {
   return {
-    data: rows.map((row) => toPostResponseDto(row, { id: row.authorId, name: row.authorName })),
+    data: rows.map((row) =>
+      toPostWithLikesResponseDto(row, { id: row.authorId, name: row.authorName }),
+    ),
     meta: {
       page: meta.page,
       limit: meta.limit,

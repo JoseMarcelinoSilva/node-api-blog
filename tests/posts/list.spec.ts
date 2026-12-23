@@ -77,6 +77,7 @@ describe('GET /api/posts', () => {
         title: 'Third',
         content: 'Content 3',
         createdAt: third.createdAt,
+        likesCount: 0,
         author: { id: alice.user.id, name: 'Alice' },
       },
       {
@@ -84,6 +85,7 @@ describe('GET /api/posts', () => {
         title: 'Second',
         content: 'Content 2',
         createdAt: second.createdAt,
+        likesCount: 0,
         author: { id: bob.user.id, name: 'Bob' },
       },
       {
@@ -91,6 +93,7 @@ describe('GET /api/posts', () => {
         title: 'First',
         content: 'Content 1',
         createdAt: first.createdAt,
+        likesCount: 0,
         author: { id: alice.user.id, name: 'Alice' },
       },
     ]);
@@ -156,6 +159,7 @@ describe('GET /api/posts', () => {
           title: 'Hello',
           content: 'World',
           createdAt: post.createdAt,
+          likesCount: 0,
           author: { id: user.id, name: 'Alice' },
         },
       ],
@@ -189,6 +193,57 @@ describe('GET /api/posts', () => {
 
   it('does not require authentication', async () => {
     const response = await request(app).get('/api/posts');
+
+    expect(response.status).toBe(200);
+    expect(response.body.error).toBeUndefined();
+  });
+
+  it('returns likesCount for each post and 0 when a post has no likes', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const liked = await createPost(alice.token, 'Liked', 'Has likes');
+    const unliked = await createPost(alice.token, 'Unliked', 'No likes');
+
+    await request(app).post(`/api/posts/${liked.id}/likes`).set('Authorization', `Bearer ${alice.token}`);
+    await request(app).post(`/api/posts/${liked.id}/likes`).set('Authorization', `Bearer ${bob.token}`);
+
+    const response = await request(app).get('/api/posts');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([
+      {
+        id: unliked.id,
+        title: 'Unliked',
+        content: 'No likes',
+        createdAt: unliked.createdAt,
+        likesCount: 0,
+        author: { id: alice.user.id, name: 'Alice' },
+      },
+      {
+        id: liked.id,
+        title: 'Liked',
+        content: 'Has likes',
+        createdAt: liked.createdAt,
+        likesCount: 2,
+        author: { id: alice.user.id, name: 'Alice' },
+      },
+    ]);
+  });
+
+  it('does not include likedByMe even when a valid token is sent', async () => {
+    const { token } = await registerUser('Alice', 'alice@example.com');
+    const post = await createPost(token, 'Hello', 'World');
+    await request(app).post(`/api/posts/${post.id}/likes`).set('Authorization', `Bearer ${token}`);
+
+    const response = await request(app).get('/api/posts').set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data[0].likesCount).toBe(1);
+    expect(response.body.data[0].likedByMe).toBeUndefined();
+  });
+
+  it('ignores an invalid token and still returns the public list', async () => {
+    const response = await request(app).get('/api/posts').set('Authorization', 'Bearer invalid-token');
 
     expect(response.status).toBe(200);
     expect(response.body.error).toBeUndefined();

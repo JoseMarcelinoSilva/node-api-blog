@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { db } from '../../src/db/index.js';
-import { posts } from '../../src/db/schema.js';
+import { likes, posts } from '../../src/db/schema.js';
 import { cleanDatabase, closeDatabase } from '../helpers/database.js';
 
 describe('DELETE /api/posts/:id', () => {
@@ -55,6 +55,27 @@ describe('DELETE /api/posts/:id', () => {
     });
 
     expect(stored).toBeUndefined();
+  });
+
+  it('cascades delete to likes of the post', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const post = await createPost(alice.token);
+
+    await request(app).post(`/api/posts/${post.id}/likes`).set('Authorization', `Bearer ${alice.token}`);
+    await request(app).post(`/api/posts/${post.id}/likes`).set('Authorization', `Bearer ${bob.token}`);
+
+    const response = await request(app)
+      .delete(`/api/posts/${post.id}`)
+      .set('Authorization', `Bearer ${alice.token}`);
+
+    expect(response.status).toBe(204);
+
+    const storedLikes = await db.query.likes.findMany({
+      where: eq(likes.postId, post.id),
+    });
+
+    expect(storedLikes).toHaveLength(0);
   });
 
   it('returns 400 VALIDATION_ERROR for invalid id', async () => {

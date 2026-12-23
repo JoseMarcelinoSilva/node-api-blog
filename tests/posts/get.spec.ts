@@ -51,12 +51,14 @@ describe('GET /api/posts/:id', () => {
       title: 'Public post',
       content: 'Public content',
       createdAt: post.createdAt,
+      likesCount: 0,
       author: {
         id: user.id,
         name: 'Alice',
       },
     });
     expect(response.body.author.email).toBeUndefined();
+    expect(response.body.likedByMe).toBeUndefined();
     expect(response.body.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   });
 
@@ -99,5 +101,97 @@ describe('GET /api/posts/:id', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.error).toBeUndefined();
+    expect(response.body.likedByMe).toBeUndefined();
+  });
+
+  it('returns likesCount and omits likedByMe without a token', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const post = await createPost(alice.token, 'Public post', 'Public content');
+
+    await request(app).post(`/api/posts/${post.id}/likes`).set('Authorization', `Bearer ${alice.token}`);
+    await request(app).post(`/api/posts/${post.id}/likes`).set('Authorization', `Bearer ${bob.token}`);
+
+    const response = await request(app).get(`/api/posts/${post.id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      id: post.id,
+      title: 'Public post',
+      content: 'Public content',
+      createdAt: post.createdAt,
+      likesCount: 2,
+      author: {
+        id: alice.user.id,
+        name: 'Alice',
+      },
+    });
+    expect(response.body.likedByMe).toBeUndefined();
+  });
+
+  it('includes likedByMe true when the authenticated user liked the post', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const post = await createPost(alice.token, 'Public post', 'Public content');
+
+    await request(app).post(`/api/posts/${post.id}/likes`).set('Authorization', `Bearer ${bob.token}`);
+
+    const response = await request(app)
+      .get(`/api/posts/${post.id}`)
+      .set('Authorization', `Bearer ${bob.token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      id: post.id,
+      title: 'Public post',
+      content: 'Public content',
+      createdAt: post.createdAt,
+      likesCount: 1,
+      likedByMe: true,
+      author: {
+        id: alice.user.id,
+        name: 'Alice',
+      },
+    });
+  });
+
+  it('includes likedByMe false when the authenticated user has not liked the post', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const post = await createPost(alice.token, 'Public post', 'Public content');
+
+    await request(app).post(`/api/posts/${post.id}/likes`).set('Authorization', `Bearer ${alice.token}`);
+
+    const response = await request(app)
+      .get(`/api/posts/${post.id}`)
+      .set('Authorization', `Bearer ${bob.token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.likesCount).toBe(1);
+    expect(response.body.likedByMe).toBe(false);
+  });
+
+  it('returns 401 UNAUTHORIZED when Authorization header is present but token is invalid', async () => {
+    const { token } = await registerUser('Alice', 'alice@example.com');
+    const post = await createPost(token);
+
+    const response = await request(app)
+      .get(`/api/posts/${post.id}`)
+      .set('Authorization', 'Bearer invalid-token');
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('returns 401 UNAUTHORIZED when Authorization header is malformed', async () => {
+    const { token } = await registerUser('Alice', 'alice@example.com');
+    const post = await createPost(token);
+
+    const response = await request(app)
+      .get(`/api/posts/${post.id}`)
+      .set('Authorization', 'not-a-bearer-token');
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 });
