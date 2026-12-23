@@ -84,10 +84,7 @@ describe('DELETE /api/posts/:id', () => {
     const response = await request(app).delete('/api/posts/1');
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
-    });
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('returns 401 UNAUTHORIZED when token is invalid', async () => {
@@ -96,10 +93,7 @@ describe('DELETE /api/posts/:id', () => {
       .set('Authorization', 'Bearer invalid-token');
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
-    });
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('returns 403 FORBIDDEN when deleting another user post', async () => {

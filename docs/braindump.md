@@ -10,7 +10,7 @@ Relacionamento 1:N (um user pode ter vários posts, um post relacionado a um use
 
 No login do usuário, usar senha com hash salvo em uma coluna no banco do user.
 
-Projeto será feito com TypeScript (`tsx` no desenvolvimento e `tsc` no build)
+Projeto será feito com Vite Vanilla Typescript
 
 Docker com Docker compose:
 - banco de dados postgresql 17

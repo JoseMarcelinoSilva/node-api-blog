@@ -8,11 +8,11 @@ import {
   updatePostBodySchema,
 } from '../schemas/posts.schemas.js';
 import { validate } from '../utils/validate.js';
-import { CreatePostUseCase } from '../usre_cases/posts/create-post.js';
-import { DeletePostUseCase } from '../usre_cases/posts/delete-post.js';
-import { GetPostUseCase } from '../usre_cases/posts/get-post.js';
-import { ListPostsUseCase } from '../usre_cases/posts/list-posts.js';
-import { UpdatePostUseCase } from '../usre_cases/posts/update-post.js';
+import { CreatePostUseCase } from '../use-cases/posts/create-post.js';
+import { DeletePostUseCase } from '../use-cases/posts/delete-post.js';
+import { GetPostUseCase } from '../use-cases/posts/get-post.js';
+import { ListPostsUseCase } from '../use-cases/posts/list-posts.js';
+import { UpdatePostUseCase } from '../use-cases/posts/update-post.js';
 
 const postsRepository = new DrizzlePostsRepository();
 
@@ -46,11 +46,7 @@ export async function createPostController(req: Request, res: Response): Promise
 export async function updatePostController(req: Request, res: Response): Promise<void> {
   const params = validate(postIdParamsSchema, req.params);
   const body = validate(updatePostBodySchema, req.body);
-  const post = await updatePost.execute({
-    author: req.user!,
-    postId: params.id,
-    data: body,
-  });
+  const post = await updatePost.execute({ author: req.user!, postId: params.id, data: body });
 
   res.status(200).json(toPostResponseDto(post, req.user!));
 }

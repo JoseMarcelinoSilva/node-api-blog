@@ -15,6 +15,13 @@
       "when": 1796685780149,
       "tag": "0001_users_token_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798024694209,
+      "tag": "0002_lame_mindworm",
+      "breakpoints": true
     }
   ]
 }

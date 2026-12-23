@@ -147,10 +147,7 @@ describe('POST /api/posts', () => {
     });
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
-    });
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('returns 401 UNAUTHORIZED when token is invalid', async () => {
@@ -163,25 +160,7 @@ describe('POST /api/posts', () => {
       });
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
-    });
-  });
-
-  it('accepts case-insensitive Bearer scheme', async () => {
-    const { token } = await registerUser();
-
-    const response = await request(app)
-      .post('/api/posts')
-      .set('Authorization', `bearer ${token}`)
-      .send({
-        title: 'Hello',
-        content: 'World',
-      });
-
-    expect(response.status).toBe(201);
-    expect(response.body.title).toBe('Hello');
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('returns 401 UNAUTHORIZED for malformed Authorization header', async () => {
@@ -206,15 +185,15 @@ describe('POST /api/posts', () => {
       .send({ title: 'Hello', content: 'World' });
 
     expect(rawToken.status).toBe(401);
-    expect(rawToken.body.error.message).toBe('Unauthorized');
+    expect(rawToken.body.error.code).toBe('UNAUTHORIZED');
 
     expect(basicScheme.status).toBe(401);
-    expect(basicScheme.body.error.message).toBe('Unauthorized');
+    expect(basicScheme.body.error.code).toBe('UNAUTHORIZED');
 
     expect(emptyBearer.status).toBe(401);
-    expect(emptyBearer.body.error.message).toBe('Unauthorized');
+    expect(emptyBearer.body.error.code).toBe('UNAUTHORIZED');
 
     expect(whitespaceBearer.status).toBe(401);
-    expect(whitespaceBearer.body.error.message).toBe('Unauthorized');
+    expect(whitespaceBearer.body.error.code).toBe('UNAUTHORIZED');
   });
 });

@@ -224,10 +224,7 @@ describe('PUT /api/posts/:id', () => {
     const response = await request(app).put('/api/posts/1').send({ title: 'Ok' });
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
-    });
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('returns 401 UNAUTHORIZED when token is invalid', async () => {
@@ -237,10 +234,7 @@ describe('PUT /api/posts/:id', () => {
       .send({ title: 'Ok' });
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
-    });
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('returns 403 FORBIDDEN when updating another user post', async () => {

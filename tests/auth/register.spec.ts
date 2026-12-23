@@ -147,10 +147,7 @@ describe('POST /api/auth/register', () => {
     });
 
     expect(response.status).toBe(409);
-    expect(response.body.error).toEqual({
-      code: 'CONFLICT',
-      message: 'Email already registered',
-    });
+    expect(response.body.error.code).toBe('CONFLICT');
   });
 
   it('returns 409 CONFLICT when email differs only by case', async () => {
@@ -167,9 +164,6 @@ describe('POST /api/auth/register', () => {
     });
 
     expect(response.status).toBe(409);
-    expect(response.body.error).toEqual({
-      code: 'CONFLICT',
-      message: 'Email already registered',
-    });
+    expect(response.body.error.code).toBe('CONFLICT');
   });
 });

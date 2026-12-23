@@ -1,3 +1,9 @@
+type UserLike = {
+  id: number;
+  name: string;
+  email: string;
+};
+
 export type AuthResponseDto = {
   token: string;
   user: {
@@ -5,12 +11,6 @@ export type AuthResponseDto = {
     name: string;
     email: string;
   };
-};
-
-type UserLike = {
-  id: number;
-  name: string;
-  email: string;
 };
 
 export function toAuthResponseDto(token: string, user: UserLike): AuthResponseDto {

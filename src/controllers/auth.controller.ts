@@ -2,9 +2,9 @@ import type { Request, Response } from 'express';
 import { toAuthResponseDto } from '../dtos/auth/auth-response.dto.js';
 import { DrizzleUsersRepository } from '../repositories/drizzle-users.repository.js';
 import { loginBodySchema, registerBodySchema } from '../schemas/auth.schemas.js';
+import { LoginUseCase } from '../use-cases/auth/login.js';
+import { RegisterUseCase } from '../use-cases/auth/register.js';
 import { validate } from '../utils/validate.js';
-import { LoginUseCase } from '../usre_cases/auth/login.js';
-import { RegisterUseCase } from '../usre_cases/auth/register.js';
 
 const usersRepository = new DrizzleUsersRepository();
 

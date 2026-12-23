@@ -3,7 +3,7 @@ import { PostsRepository } from "../../repositories/posts.repository.js";
 
 type GetPostInput = {
     postId: number;
-};
+}
 
 export class GetPostUseCase {
     constructor(private readonly postsRepository: PostsRepository) { }

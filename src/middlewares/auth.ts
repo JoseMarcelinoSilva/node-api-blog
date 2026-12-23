@@ -4,17 +4,14 @@ import { db } from '../db/index.js';
 import { users } from '../db/schema.js';
 import { AppError } from '../errors/app-error.js';
 
-const BEARER_PATTERN = /^Bearer\s+(\S.*)$/i;
-
 export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization;
 
-  if (!header) {
+  if (!header || !header.startsWith('Bearer ')) {
     throw new AppError(401, 'UNAUTHORIZED', 'Unauthorized');
   }
 
-  const match = header.match(BEARER_PATTERN);
-  const token = match?.[1]?.trim();
+  const token = header.slice('Bearer '.length).trim();
 
   if (!token) {
     throw new AppError(401, 'UNAUTHORIZED', 'Unauthorized');

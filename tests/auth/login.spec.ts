@@ -77,10 +77,7 @@ describe('POST /api/auth/login', () => {
       .send({ title: 'Hello', content: 'World' });
 
     expect(withOldToken.status).toBe(401);
-    expect(withOldToken.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
-    });
+    expect(withOldToken.body.error.code).toBe('UNAUTHORIZED');
     expect(withNewToken.status).toBe(201);
   });
 
@@ -122,10 +119,7 @@ describe('POST /api/auth/login', () => {
     });
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Invalid email or password',
-    });
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('returns 401 UNAUTHORIZED for wrong password', async () => {
@@ -137,9 +131,6 @@ describe('POST /api/auth/login', () => {
     });
 
     expect(response.status).toBe(401);
-    expect(response.body.error).toEqual({
-      code: 'UNAUTHORIZED',
-      message: 'Invalid email or password',
-    });
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
   });
 });

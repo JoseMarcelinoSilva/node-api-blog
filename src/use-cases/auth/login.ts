@@ -6,7 +6,7 @@ import { generateSessionToken } from "../../utils/generate-session-token.js";
 
 type LoginInput = {
     data: LoginBody;
-};
+}
 
 export class LoginUseCase {
     constructor(private readonly usersRepository: UsersRepository) { }
@@ -28,9 +28,6 @@ export class LoginUseCase {
 
         await this.usersRepository.updateToken(user.id, token);
 
-        return {
-            token,
-            user,
-        };
+        return { token, user };
     }
 }

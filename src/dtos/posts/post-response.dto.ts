@@ -1,3 +1,20 @@
+type PostLike = {
+  id: number;
+  title: string;
+  content: string;
+  createdAt: Date;
+};
+
+type AuthorLike = {
+  id: number;
+  name: string;
+};
+
+type PostWithAuthorLike = PostLike & {
+  authorId: number;
+  authorName: string;
+};
+
 export type PostResponseDto = {
   id: number;
   title: string;
@@ -19,18 +36,6 @@ export type ListPostsResponseDto = {
   };
 };
 
-type PostLike = {
-  id: number;
-  title: string;
-  content: string;
-  createdAt: Date;
-};
-
-type AuthorLike = {
-  id: number;
-  name: string;
-};
-
 export function toPostResponseDto(post: PostLike, author: AuthorLike): PostResponseDto {
   return {
     id: post.id,
@@ -42,7 +47,7 @@ export function toPostResponseDto(post: PostLike, author: AuthorLike): PostRespo
 }
 
 export function toListPostsResponseDto(
-  rows: Array<PostLike & { authorId: number; authorName: string }>,
+  rows: PostWithAuthorLike[],
   meta: { page: number; limit: number; total: number },
 ): ListPostsResponseDto {
   return {

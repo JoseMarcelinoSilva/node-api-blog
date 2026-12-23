@@ -4,7 +4,7 @@ const PAGE_LIMIT = 10;
 
 type ListPostsInput = {
     page: number;
-};
+}
 
 export class ListPostsUseCase {
     constructor(private readonly postsRepository: PostsRepository) { }

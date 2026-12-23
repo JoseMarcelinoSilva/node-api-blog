@@ -2,13 +2,12 @@ import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../errors/app-error.js';
 
-function isJsonBodyParseError(err: unknown): boolean {
-  if (!(err instanceof SyntaxError)) {
+function isMalformedJsonError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) {
     return false;
   }
 
-  const parseError = err as SyntaxError & { status?: number; type?: string };
-  return parseError.status === 400 || parseError.type === 'entity.parse.failed';
+  return 'type' in err && err.type === 'entity.parse.failed';
 }
 
 export function errorHandler(
@@ -42,7 +41,7 @@ export function errorHandler(
     return;
   }
 
-  if (isJsonBodyParseError(err)) {
+  if (isMalformedJsonError(err)) {
     res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',

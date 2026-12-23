@@ -48,7 +48,7 @@ API de blog com autenticação de usuários e gestão de posts. Usuários autent
 
 | Camada | Tecnologia |
 |--------|------------|
-| Linguagem / runtime | TypeScript com `tsx` (dev) e `tsc` (build) |
+| Linguagem / bundling | TypeScript com Vite (template vanilla-ts) |
 | HTTP | Express |
 | ORM | Drizzle |
 | Banco | PostgreSQL 17 |
