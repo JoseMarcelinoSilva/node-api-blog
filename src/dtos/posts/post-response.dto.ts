@@ -15,8 +15,17 @@ type PostWithAuthorLike = PostLike & {
   authorName: string;
 };
 
+type ReplyWithAuthorLike = {
+  id: number;
+  content: string;
+  createdAt: Date;
+  authorId: number;
+  authorName: string;
+};
+
 type PostWithLikesLike = PostWithAuthorLike & {
   likesCount: number;
+  replies: ReplyWithAuthorLike[];
 };
 
 export type PostResponseDto = {
@@ -30,8 +39,19 @@ export type PostResponseDto = {
   };
 };
 
+export type ReplyOnPostResponseDto = {
+  id: number;
+  content: string;
+  createdAt: string;
+  author: {
+    id: number;
+    name: string;
+  };
+};
+
 export type PostWithLikesResponseDto = PostResponseDto & {
   likesCount: number;
+  replies: ReplyOnPostResponseDto[];
 };
 
 export type PostDetailResponseDto = PostWithLikesResponseDto & {
@@ -58,18 +78,28 @@ export function toPostResponseDto(post: PostLike, author: AuthorLike): PostRespo
   };
 }
 
+function toReplyOnPostResponseDto(reply: ReplyWithAuthorLike): ReplyOnPostResponseDto {
+  return {
+    id: reply.id,
+    content: reply.content,
+    createdAt: reply.createdAt.toISOString(),
+    author: { id: reply.authorId, name: reply.authorName },
+  };
+}
+
 export function toPostWithLikesResponseDto(
-  post: PostLike & { likesCount: number },
+  post: PostLike & { likesCount: number; replies: ReplyWithAuthorLike[] },
   author: AuthorLike,
 ): PostWithLikesResponseDto {
   return {
     ...toPostResponseDto(post, author),
     likesCount: post.likesCount,
+    replies: post.replies.map(toReplyOnPostResponseDto),
   };
 }
 
 export function toPostDetailResponseDto(
-  post: PostLike & { likesCount: number; likedByMe?: boolean },
+  post: PostLike & { likesCount: number; likedByMe?: boolean; replies: ReplyWithAuthorLike[] },
   author: AuthorLike,
 ): PostDetailResponseDto {
   const dto = toPostWithLikesResponseDto(post, author);

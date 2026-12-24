@@ -39,6 +39,20 @@ describe('GET /api/posts/:id', () => {
     };
   }
 
+  async function createReply(token: string, postId: number, content: string) {
+    const response = await request(app)
+      .post(`/api/posts/${postId}/replies`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ content });
+
+    return response.body as {
+      id: number;
+      content: string;
+      createdAt: string;
+      author: { id: number; name: string };
+    };
+  }
+
   it('returns a post by id with author name', async () => {
     const { token, user } = await registerUser('Alice', 'alice@example.com');
     const post = await createPost(token, 'Public post', 'Public content');
@@ -56,6 +70,7 @@ describe('GET /api/posts/:id', () => {
         id: user.id,
         name: 'Alice',
       },
+      replies: [],
     });
     expect(response.body.author.email).toBeUndefined();
     expect(response.body.likedByMe).toBeUndefined();
@@ -125,6 +140,7 @@ describe('GET /api/posts/:id', () => {
         id: alice.user.id,
         name: 'Alice',
       },
+      replies: [],
     });
     expect(response.body.likedByMe).toBeUndefined();
   });
@@ -152,6 +168,7 @@ describe('GET /api/posts/:id', () => {
         id: alice.user.id,
         name: 'Alice',
       },
+      replies: [],
     });
   });
 
@@ -193,5 +210,77 @@ describe('GET /api/posts/:id', () => {
 
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('includes replies in createdAt ascending order without author email', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const post = await createPost(alice.token, 'Public post', 'Public content');
+    const firstReply = await createReply(bob.token, post.id, 'First reply');
+    const secondReply = await createReply(alice.token, post.id, 'Second reply');
+
+    const response = await request(app).get(`/api/posts/${post.id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      id: post.id,
+      title: 'Public post',
+      content: 'Public content',
+      createdAt: post.createdAt,
+      likesCount: 0,
+      author: {
+        id: alice.user.id,
+        name: 'Alice',
+      },
+      replies: [
+        {
+          id: firstReply.id,
+          content: 'First reply',
+          createdAt: firstReply.createdAt,
+          author: { id: bob.user.id, name: 'Bob' },
+        },
+        {
+          id: secondReply.id,
+          content: 'Second reply',
+          createdAt: secondReply.createdAt,
+          author: { id: alice.user.id, name: 'Alice' },
+        },
+      ],
+    });
+    expect(response.body.replies[0].author.email).toBeUndefined();
+    expect(response.body.likedByMe).toBeUndefined();
+  });
+
+  it('includes replies when a valid token is sent', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const post = await createPost(alice.token, 'Public post', 'Public content');
+    const reply = await createReply(bob.token, post.id, 'Nice post');
+
+    const response = await request(app)
+      .get(`/api/posts/${post.id}`)
+      .set('Authorization', `Bearer ${bob.token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      id: post.id,
+      title: 'Public post',
+      content: 'Public content',
+      createdAt: post.createdAt,
+      likesCount: 0,
+      likedByMe: false,
+      author: {
+        id: alice.user.id,
+        name: 'Alice',
+      },
+      replies: [
+        {
+          id: reply.id,
+          content: 'Nice post',
+          createdAt: reply.createdAt,
+          author: { id: bob.user.id, name: 'Bob' },
+        },
+      ],
+    });
   });
 });

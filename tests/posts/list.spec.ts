@@ -39,6 +39,20 @@ describe('GET /api/posts', () => {
     };
   }
 
+  async function createReply(token: string, postId: number, content: string) {
+    const response = await request(app)
+      .post(`/api/posts/${postId}/replies`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ content });
+
+    return response.body as {
+      id: number;
+      content: string;
+      createdAt: string;
+      author: { id: number; name: string };
+    };
+  }
+
   it('returns empty data with coherent meta when there are no posts', async () => {
     const response = await request(app).get('/api/posts');
 
@@ -79,6 +93,7 @@ describe('GET /api/posts', () => {
         createdAt: third.createdAt,
         likesCount: 0,
         author: { id: alice.user.id, name: 'Alice' },
+        replies: [],
       },
       {
         id: second.id,
@@ -87,6 +102,7 @@ describe('GET /api/posts', () => {
         createdAt: second.createdAt,
         likesCount: 0,
         author: { id: bob.user.id, name: 'Bob' },
+        replies: [],
       },
       {
         id: first.id,
@@ -95,6 +111,7 @@ describe('GET /api/posts', () => {
         createdAt: first.createdAt,
         likesCount: 0,
         author: { id: alice.user.id, name: 'Alice' },
+        replies: [],
       },
     ]);
     expect(response.body.data.every((post: { author: { email?: string } }) => post.author.email === undefined)).toBe(
@@ -161,6 +178,7 @@ describe('GET /api/posts', () => {
           createdAt: post.createdAt,
           likesCount: 0,
           author: { id: user.id, name: 'Alice' },
+          replies: [],
         },
       ],
       meta: {
@@ -218,6 +236,7 @@ describe('GET /api/posts', () => {
         createdAt: unliked.createdAt,
         likesCount: 0,
         author: { id: alice.user.id, name: 'Alice' },
+        replies: [],
       },
       {
         id: liked.id,
@@ -226,6 +245,7 @@ describe('GET /api/posts', () => {
         createdAt: liked.createdAt,
         likesCount: 2,
         author: { id: alice.user.id, name: 'Alice' },
+        replies: [],
       },
     ]);
   });
@@ -247,5 +267,55 @@ describe('GET /api/posts', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.error).toBeUndefined();
+  });
+
+  it('includes replies in createdAt ascending order and empty array when a post has none', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const withReplies = await createPost(alice.token, 'With replies', 'Has replies');
+    const withoutReplies = await createPost(alice.token, 'Without replies', 'No replies');
+
+    const firstReply = await createReply(bob.token, withReplies.id, 'First reply');
+    const secondReply = await createReply(alice.token, withReplies.id, 'Second reply');
+
+    const response = await request(app).get('/api/posts');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([
+      {
+        id: withoutReplies.id,
+        title: 'Without replies',
+        content: 'No replies',
+        createdAt: withoutReplies.createdAt,
+        likesCount: 0,
+        author: { id: alice.user.id, name: 'Alice' },
+        replies: [],
+      },
+      {
+        id: withReplies.id,
+        title: 'With replies',
+        content: 'Has replies',
+        createdAt: withReplies.createdAt,
+        likesCount: 0,
+        author: { id: alice.user.id, name: 'Alice' },
+        replies: [
+          {
+            id: firstReply.id,
+            content: 'First reply',
+            createdAt: firstReply.createdAt,
+            author: { id: bob.user.id, name: 'Bob' },
+          },
+          {
+            id: secondReply.id,
+            content: 'Second reply',
+            createdAt: secondReply.createdAt,
+            author: { id: alice.user.id, name: 'Alice' },
+          },
+        ],
+      },
+    ]);
+    expect(
+      response.body.data[1].replies.every((reply: { author: { email?: string } }) => reply.author.email === undefined),
+    ).toBe(true);
   });
 });

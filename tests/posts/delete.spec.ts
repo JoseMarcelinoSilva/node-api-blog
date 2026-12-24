@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { db } from '../../src/db/index.js';
-import { likes, posts } from '../../src/db/schema.js';
+import { likes, posts, replies } from '../../src/db/schema.js';
 import { cleanDatabase, closeDatabase } from '../helpers/database.js';
 
 describe('DELETE /api/posts/:id', () => {
@@ -76,6 +76,33 @@ describe('DELETE /api/posts/:id', () => {
     });
 
     expect(storedLikes).toHaveLength(0);
+  });
+
+  it('cascades delete to replies of the post', async () => {
+    const alice = await registerUser('Alice', 'alice@example.com');
+    const bob = await registerUser('Bob', 'bob@example.com');
+    const post = await createPost(alice.token);
+
+    await request(app)
+      .post(`/api/posts/${post.id}/replies`)
+      .set('Authorization', `Bearer ${alice.token}`)
+      .send({ content: 'Author reply' });
+    await request(app)
+      .post(`/api/posts/${post.id}/replies`)
+      .set('Authorization', `Bearer ${bob.token}`)
+      .send({ content: 'Other reply' });
+
+    const response = await request(app)
+      .delete(`/api/posts/${post.id}`)
+      .set('Authorization', `Bearer ${alice.token}`);
+
+    expect(response.status).toBe(204);
+
+    const storedReplies = await db.query.replies.findMany({
+      where: eq(replies.postId, post.id),
+    });
+
+    expect(storedReplies).toHaveLength(0);
   });
 
   it('returns 400 VALIDATION_ERROR for invalid id', async () => {
